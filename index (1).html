@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>RESTful API Demo | Abdul Karim Khan</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #13131a;
+      --card: #1a1a24;
+      --accent: #f97316;
+      --text: #f1f0ed;
+      --muted: #8a8a9a;
+      --green: #22c55e;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --yellow: #eab308;
+      --border: rgba(249,115,22,0.15);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 1.2rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    header h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.3rem;
+      font-weight: 800;
+    }
+    header h1 span { color: var(--accent); }
+    .badge {
+      background: rgba(249,115,22,0.1);
+      border: 1px solid rgba(249,115,22,0.3);
+      color: var(--accent);
+      padding: 0.2rem 0.7rem;
+      border-radius: 100px;
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      min-height: calc(100vh - 61px);
+    }
+
+    /* SIDEBAR */
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .sidebar-title {
+      font-size: 0.7rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.5rem;
+      margin-top: 1rem;
+    }
+    .sidebar-title:first-child { margin-top: 0; }
+    .endpoint-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      padding: 0.7rem 0.9rem;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.875rem;
+      text-align: left;
+      transition: all 0.2s;
+      width: 100%;
+    }
+    .endpoint-btn:hover, .endpoint-btn.active {
+      background: var(--card);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .method-badge {
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+      min-width: 40px;
+      text-align: center;
+    }
+    .get { background: rgba(34,197,94,0.15); color: var(--green); }
+    .post { background: rgba(59,130,246,0.15); color: var(--blue); }
+    .put { background: rgba(234,179,8,0.15); color: var(--yellow); }
+    .delete { background: rgba(239,68,68,0.15); color: var(--red); }
+
+    /* MAIN */
+    .main {
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .section-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.5rem;
+      font-weight: 800;
+      margin-bottom: 0.3rem;
+    }
+    .section-subtitle { color: var(--muted); font-size: 0.9rem; }
+
+    /* CARDS */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+    }
+    .card-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+    .card-body { padding: 1.5rem; }
+
+    /* URL BAR */
+    .url-bar {
+      display: flex;
+      gap: 0.7rem;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.6rem 1rem;
+      margin-bottom: 1rem;
+      font-family: monospace;
+      font-size: 0.875rem;
+    }
+    .url-bar .method-tag {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.2rem 0.5rem;
+      border-radius: 5px;
+    }
+    .url-text { color: var(--muted); flex: 1; }
+    .url-text span { color: var(--accent); }
+
+    /* FORM */
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 0.4rem; }
+    .form-group label { font-size: 0.78rem; color: var(--muted); font-weight: 500; letter-spacing: 0.5px; }
+    .form-group input, .form-group select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.65rem 0.9rem;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .form-group input:focus, .form-group select:focus { border-color: var(--accent); }
+    .form-group select option { background: var(--surface); }
+
+    /* BUTTONS */
+    .btn {
+      padding: 0.65rem 1.5rem;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: all 0.2s;
+    }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-accent:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-sm { padding: 0.4rem 0.9rem; font-size: 0.8rem; }
+
+    /* RESPONSE */
+    .response-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      font-family: monospace;
+      font-size: 0.82rem;
+      line-height: 1.7;
+      min-height: 120px;
+      max-height: 300px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    .response-status {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.7rem;
+      font-size: 0.82rem;
+    }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .status-ok { background: var(--green); }
+    .status-err { background: var(--red); }
+
+    /* USER TABLE */
+    .user-table { width: 100%; border-collapse: collapse; }
+    .user-table th {
+      text-align: left;
+      padding: 0.7rem 1rem;
+      font-size: 0.75rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+    .user-table td {
+      padding: 0.8rem 1rem;
+      font-size: 0.875rem;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+    .user-table tr:last-child td { border-bottom: none; }
+    .user-table tr:hover td { background: rgba(249,115,22,0.03); }
+    .avatar {
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), #fb923c);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #fff;
+      margin-right: 0.5rem;
+    }
+
+    /* STATS */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+    }
+    .stat-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.2rem;
+    }
+    .stat-box-num {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+    .stat-box-label { font-size: 0.8rem; color: var(--muted); margin-top: 0.2rem; }
+
+    /* INFO BOX */
+    .info-box {
+      background: rgba(249,115,22,0.05);
+      border: 1px solid rgba(249,115,22,0.2);
+      border-radius: 10px;
+      padding: 1rem 1.2rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .info-box strong { color: var(--accent); }
+
+    @media (max-width: 768px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+      .stats-row { grid-template-columns: 1fr 1fr; }
+      .form-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>REST<span>ful</span> API Demo</h1>
+  <span class="badge">Task 2</span>
+  <span class="badge" style="margin-left:auto; background:rgba(34,197,94,0.1); border-color:rgba(34,197,94,0.3); color:var(--green);">● Live</span>
+</header>
+
+<div class="layout">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-title">Users Endpoints</div>
+    <button class="endpoint-btn active" onclick="showSection('get-all')">
+      <span class="method-badge get">GET</span> /api/users
+    </button>
+    <button class="endpoint-btn" onclick="showSection('get-one')">
+      <span class="method-badge get">GET</span> /api/users/:id
+    </button>
+    <button class="endpoint-btn" onclick="showSection('post')">
+      <span class="method-badge post">POST</span> /api/users
+    </button>
+    <button class="endpoint-btn" onclick="showSection('put')">
+      <span class="method-badge put">PUT</span> /api/users/:id
+    </button>
+    <button class="endpoint-btn" onclick="showSection('delete')">
+      <span class="method-badge delete">DELETE</span> /api/users/:id
+    </button>
+    <div class="sidebar-title">Info</div>
+    <button class="endpoint-btn" onclick="showSection('about')">
+      <span class="method-badge get">GET</span> /api/about
+    </button>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- STATS -->
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="stat-box-num" id="total-users">4</div>
+        <div class="stat-box-label">Total Users</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-box-num">5</div>
+        <div class="stat-box-label">Endpoints</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-box-num" id="req-count">0</div>
+        <div class="stat-box-label">Requests Made</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-box-num" style="color:var(--green)">200</div>
+        <div class="stat-box-label">Last Status</div>
+      </div>
+    </div>
+
+    <!-- GET ALL USERS -->
+    <div id="sec-get-all">
+      <div class="section-title">GET All Users</div>
+      <p class="section-subtitle" style="margin-bottom:1rem">Fetch all users from the API</p>
+
+      <div class="url-bar">
+        <span class="method-tag get">GET</span>
+        <span class="url-text">https://api.example.com<span>/api/users</span></span>
+        <button class="btn btn-accent btn-sm" onclick="getAllUsers()">Send Request</button>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="method-badge get">Response</span>
+          <span class="card-title">Users List</span>
+        </div>
+        <div class="card-body" style="padding:0">
+          <table class="user-table" id="users-table">
+            <thead>
+              <tr>
+                <th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="users-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- GET ONE USER -->
+    <div id="sec-get-one" style="display:none">
+      <div class="section-title">GET User by ID</div>
+      <p class="section-subtitle" style="margin-bottom:1rem">Fetch a single user by their ID</p>
+      <div class="url-bar">
+        <span class="method-tag get">GET</span>
+        <span class="url-text">https://api.example.com<span>/api/users/:id</span></span>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Enter User ID</span></div>
+        <div class="card-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label>USER ID</label>
+              <input type="number" id="get-id" placeholder="e.g. 1" min="1"/>
+            </div>
+          </div>
+          <button class="btn btn-accent" onclick="getUserById()">Send Request</button>
+          <div style="margin-top:1.2rem">
+            <div class="response-status" id="get-one-status" style="display:none">
+              <div class="status-dot status-ok"></div><span>200 OK</span>
+            </div>
+            <div class="response-box" id="get-one-response">// Response will appear here...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- POST -->
+    <div id="sec-post" style="display:none">
+      <div class="section-title">POST Create User</div>
+      <p class="section-subtitle" style="margin-bottom:1rem">Add a new user to the system</p>
+      <div class="url-bar">
+        <span class="method-tag post">POST</span>
+        <span class="url-text">https://api.example.com<span>/api/users</span></span>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Request Body</span></div>
+        <div class="card-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label>FULL NAME</label>
+              <input type="text" id="post-name" placeholder="e.g. Abdul Karim"/>
+            </div>
+            <div class="form-group">
+              <label>EMAIL</label>
+              <input type="email" id="post-email" placeholder="e.g. abdul@email.com"/>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>ROLE</label>
+              <select id="post-role">
+                <option>Developer</option>
+                <option>Designer</option>
+                <option>Manager</option>
+                <option>Intern</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-accent" onclick="createUser()">Send Request</button>
+          <div style="margin-top:1.2rem">
+            <div class="response-status" id="post-status" style="display:none">
+              <div class="status-dot status-ok"></div><span>201 Created</span>
+            </div>
+            <div class="response-box" id="post-response">// Response will appear here...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PUT -->
+    <div id="sec-put" style="display:none">
+      <div class="section-title">PUT Update User</div>
+      <p class="section-subtitle" style="margin-bottom:1rem">Update an existing user's details</p>
+      <div class="url-bar">
+        <span class="method-tag put">PUT</span>
+        <span class="url-text">https://api.example.com<span>/api/users/:id</span></span>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Update Fields</span></div>
+        <div class="card-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label>USER ID TO UPDATE</label>
+              <input type="number" id="put-id" placeholder="e.g. 1" min="1"/>
+            </div>
+            <div class="form-group">
+              <label>NEW NAME</label>
+              <input type="text" id="put-name" placeholder="New name"/>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>NEW EMAIL</label>
+              <input type="email" id="put-email" placeholder="New email"/>
+            </div>
+            <div class="form-group">
+              <label>NEW ROLE</label>
+              <select id="put-role">
+                <option>Developer</option>
+                <option>Designer</option>
+                <option>Manager</option>
+                <option>Intern</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-accent" onclick="updateUser()">Send Request</button>
+          <div style="margin-top:1.2rem">
+            <div class="response-status" id="put-status" style="display:none">
+              <div class="status-dot status-ok"></div><span>200 OK</span>
+            </div>
+            <div class="response-box" id="put-response">// Response will appear here...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DELETE -->
+    <div id="sec-delete" style="display:none">
+      <div class="section-title">DELETE Remove User</div>
+      <p class="section-subtitle" style="margin-bottom:1rem">Delete a user from the system</p>
+      <div class="url-bar">
+        <span class="method-tag delete">DELETE</span>
+        <span class="url-text">https://api.example.com<span>/api/users/:id</span></span>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Select User to Delete</span></div>
+        <div class="card-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label>USER ID</label>
+              <input type="number" id="del-id" placeholder="e.g. 2" min="1"/>
+            </div>
+          </div>
+          <button class="btn btn-accent" style="background:var(--red)" onclick="deleteUser()">Delete User</button>
+          <div style="margin-top:1.2rem">
+            <div class="response-status" id="del-status" style="display:none">
+              <div class="status-dot status-ok"></div><span>200 OK</span>
+            </div>
+            <div class="response-box" id="del-response">// Response will appear here...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ABOUT -->
+    <div id="sec-about" style="display:none">
+      <div class="section-title">About This API</div>
+      <p class="section-subtitle" style="margin-bottom:1rem">Project info and documentation</p>
+      <div class="info-box">
+        <strong>Project:</strong> RESTful API Design & Integration — Internship Task 2<br/>
+        <strong>Developer:</strong> Abdul Karim Khan<br/>
+        <strong>GitHub:</strong> github.com/abdulkarimkhan-it<br/><br/>
+        This project demonstrates how RESTful APIs work using standard HTTP methods:
+        <strong>GET</strong> (read), <strong>POST</strong> (create), <strong>PUT</strong> (update), <strong>DELETE</strong> (remove).
+        The frontend communicates with a simulated backend to show request-response cycles.
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // In-memory "database"
+  let users = [
+    { id: 1, name: "Abdul Karim Khan", email: "abdul@email.com", role: "Intern" },
+    { id: 2, name: "Sara Ahmed",       email: "sara@email.com",  role: "Developer" },
+    { id: 3, name: "Ali Hassan",       email: "ali@email.com",   role: "Designer" },
+    { id: 4, name: "Fatima Noor",      email: "fatima@email.com",role: "Manager" },
+  ];
+  let nextId = 5;
+  let reqCount = 0;
+
+  function incReq() {
+    reqCount++;
+    document.getElementById('req-count').textContent = reqCount;
+  }
+
+  function initials(name) {
+    return name.split(' ').map(w => w[0]).join('').substring(0,2).toUpperCase();
+  }
+
+  function renderTable() {
+    const tbody = document.getElementById('users-tbody');
+    tbody.innerHTML = '';
+    users.forEach(u => {
+      tbody.innerHTML += `
+        <tr>
+          <td>#${u.id}</td>
+          <td><span class="avatar">${initials(u.name)}</span>${u.name}</td>
+          <td style="color:var(--muted)">${u.email}</td>
+          <td><span class="method-badge get">${u.role}</span></td>
+          <td>
+            <button class="btn btn-ghost btn-sm" onclick="quickDelete(${u.id})">✕ Remove</button>
+          </td>
+        </tr>`;
+    });
+    document.getElementById('total-users').textContent = users.length;
+  }
+
+  function getAllUsers() {
+    incReq();
+    renderTable();
+  }
+
+  function getUserById() {
+    incReq();
+    const id = parseInt(document.getElementById('get-id').value);
+    const user = users.find(u => u.id === id);
+    const box = document.getElementById('get-one-response');
+    const status = document.getElementById('get-one-status');
+    if (user) {
+      box.textContent = JSON.stringify({ status: 200, data: user }, null, 2);
+      status.style.display = 'flex';
+      status.querySelector('.status-dot').className = 'status-dot status-ok';
+      status.querySelector('span').textContent = '200 OK';
+    } else {
+      box.textContent = JSON.stringify({ status: 404, message: "User not found" }, null, 2);
+      status.style.display = 'flex';
+      status.querySelector('.status-dot').className = 'status-dot status-err';
+      status.querySelector('span').textContent = '404 Not Found';
+    }
+  }
+
+  function createUser() {
+    incReq();
+    const name = document.getElementById('post-name').value.trim();
+    const email = document.getElementById('post-email').value.trim();
+    const role = document.getElementById('post-role').value;
+    const box = document.getElementById('post-response');
+    const status = document.getElementById('post-status');
+    if (!name || !email) {
+      box.textContent = JSON.stringify({ status: 400, message: "Name and email are required" }, null, 2);
+      return;
+    }
+    const newUser = { id: nextId++, name, email, role };
+    users.push(newUser);
+    box.textContent = JSON.stringify({ status: 201, message: "User created!", data: newUser }, null, 2);
+    status.style.display = 'flex';
+    renderTable();
+  }
+
+  function updateUser() {
+    incReq();
+    const id = parseInt(document.getElementById('put-id').value);
+    const name = document.getElementById('put-name').value.trim();
+    const email = document.getElementById('put-email').value.trim();
+    const role = document.getElementById('put-role').value;
+    const box = document.getElementById('put-response');
+    const status = document.getElementById('put-status');
+    const idx = users.findIndex(u => u.id === id);
+    if (idx === -1) {
+      box.textContent = JSON.stringify({ status: 404, message: "User not found" }, null, 2);
+      return;
+    }
+    if (name) users[idx].name = name;
+    if (email) users[idx].email = email;
+    users[idx].role = role;
+    box.textContent = JSON.stringify({ status: 200, message: "User updated!", data: users[idx] }, null, 2);
+    status.style.display = 'flex';
+    renderTable();
+  }
+
+  function deleteUser() {
+    incReq();
+    const id = parseInt(document.getElementById('del-id').value);
+    const box = document.getElementById('del-response');
+    const status = document.getElementById('del-status');
+    const idx = users.findIndex(u => u.id === id);
+    if (idx === -1) {
+      box.textContent = JSON.stringify({ status: 404, message: "User not found" }, null, 2);
+      return;
+    }
+    const deleted = users.splice(idx, 1)[0];
+    box.textContent = JSON.stringify({ status: 200, message: "User deleted!", deleted }, null, 2);
+    status.style.display = 'flex';
+    renderTable();
+  }
+
+  function quickDelete(id) {
+    users = users.filter(u => u.id !== id);
+    renderTable();
+  }
+
+  function showSection(name) {
+    ['get-all','get-one','post','put','delete','about'].forEach(s => {
+      document.getElementById('sec-' + s).style.display = 'none';
+    });
+    document.getElementById('sec-' + name).style.display = 'block';
+    document.querySelectorAll('.endpoint-btn').forEach(b => b.classList.remove('active'));
+    event.currentTarget.classList.add('active');
+  }
+
+  // Init
+  renderTable();
+</script>
+</body>
+</html>
